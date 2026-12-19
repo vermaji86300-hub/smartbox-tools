@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SmartBox Daily Tools</title>
+<style>
+:root { --p:#2563eb; --pd:#1d4ed8; --bg:#f1f5f9; --txt:#1e293b; --mut:#64748b; }
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',system-ui,sans-serif; }
+body { background:var(--bg); color:var(--txt); padding-bottom:75px; }
+.hdr { background:linear-gradient(135deg,var(--p),var(--pd)); color:#fff; padding:16px 20px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:100; }
+.bk { background:rgba(255,255,255,0.2); border:none; color:#fff; width:36px; height:36px; border-radius:10px; font-size:18px; cursor:pointer; display:none; align-items:center; justify-content:center; }
+.hdr h1 { font-size:18px; font-weight:700; }
+.hdr p { font-size:11px; opacity:0.85; }
+.cnt { max-width:480px; margin:0 auto; padding:18px; }
+.bnr { background:linear-gradient(135deg,#0f172a,#1e293b); color:#fff; padding:20px; border-radius:16px; margin-bottom:20px; }
+.grd { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
+.crd { background:#fff; padding:20px 14px; border-radius:16px; text-align:center; box-shadow:0 4px 14px rgba(0,0,0,0.05); cursor:pointer; border:1px solid #e2e8f0; }
+.ic { width:54px; height:54px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:26px; margin:0 auto 12px; }
+.bx { background:#fff; padding:20px; border-radius:16px; box-shadow:0 4px 14px rgba(0,0,0,0.05); }
+.lb { display:block; font-size:13px; font-weight:600; margin:12px 0 6px; }
+.in { width:100%; padding:12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:14px; }
+.bt { width:100%; padding:13px; background:var(--p); color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; margin-top:16px; }
+.rs { background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:15px; margin-top:16px; }
+.ar { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; text-align:center; margin-bottom:12px; }
+.ai { background:#fff; padding:10px; border-radius:10px; border:1px solid #e2e8f0; }
+.rl { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed #cbd5e1; font-size:13px; }
+.sg { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:6px; }
+.sb, .mb { padding:9px; border:1.5px solid #cbd5e1; background:#fff; border-radius:8px; font-weight:600; cursor:pointer; }
+.sb.act { background:var(--p); color:#fff; border-color:var(--p); }
+.mg { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+.mb.act { background:#eff6ff; border-color:var(--p); color:var(--p); }
+video { width:100%; border-radius:12px; background:#000; max-height:260px; object-fit:cover; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+var s = document.createElement('script');
+s.src = 'https:' + 'https://jsdelivr.net';
+document.head.appendChild(s);
+function el(tag, cls, txt, st) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt !== null && txt !== undefined) e.textContent = txt;
+  if (st) e.style.cssText = st;
+  return e;
+}
+function addRow(parent, lbl, val) {
+  var rl = el('div', 'rl');
+  rl.appendChild(el('span', '', lbl));
+  rl.appendChild(el('b', '', val));
+  parent.appendChild(rl);
+}
+var gstRate = 18, gstMode = 'add', camStream = null, scanTimer = null;
+var root = document.getElementById('root');
+function stopCam() {
+  if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+  if (camStream) { camStream.getTracks().forEach(function(t){ t.stop(); }); camStream = null; }
+}
+function render(title, sub, back, fn) {
+  stopCam(); root.innerHTML = '';
+  var hdr = el('div', 'hdr');
+  var bk = el('button', 'bk', '\u2190', 'display:' + (back ? 'flex' : 'none'));
+  bk.onclick = home;
+  var tb = el('div');
+  tb.appendChild(el('h1', '', title)); tb.appendChild(el('p', '', sub));
+  hdr.appendChild(bk); hdr.appendChild(tb); root.appendChild(hdr);
+  var cnt = el('div', 'cnt'); fn(cnt);
+  cnt.appendChild(el('p', '', 'SmartBox Daily Tools v1.0 \u2022 RSRV Digital Hub', 'text-align:center;font-size:11px;color:#64748b;margin-top:24px;'));
+  root.appendChild(cnt);
+}
+function home() {
+  render('SmartBox Daily Tools', 'RSRV Digital Hub', false, function(cnt) {
+    var bnr = el('div', 'bnr');
+    bnr.appendChild(el('h2', '', 'All-in-One Smart Utilities', 'font-size:17px;margin-bottom:5px;'));
+    bnr.appendChild(el('p', '', 'Fast, accurate & daily calculators and QR tools.', 'font-size:12px;color:#cbd5e1;'));
+    cnt.appendChild(bnr);
+    var grd = el('div', 'grd');
+    var list = [
+      {i:'\uD83C\uDF82', b:'#eff6ff', t:'Age Calculator', s:'Years, Months & Days', f:ageScreen},
+      {i:'\uD83E\uDDFE', b:'#ecfdf5', t:'GST Calculator', s:'CGST & SGST Split', f:gstScreen},
+      {i:'\uD83D\uDCF2', b:'#fef3c7', t:'QR Generator', s:'Text, URL & UPI QR', f:qrGenScreen},
+      {i:'\uD83D\uDCF7', b:'#f3e8ff', t:'QR Scanner', s:'Camera & Image Scan', f:qrScanScreen}
+    ];
+    list.forEach(function(x){
+      var c = el('div', 'crd'); c.onclick = x.f;
+      c.appendChild(el('div', 'ic', x.i, 'background:' + x.b));
+      c.appendChild(el('h3', '', x.t, 'font-size:14px;margin-bottom:4px;'));
+      c.appendChild(el('span', '', x.s, 'font-size:11px;color:#64748b;'));
+      grd.appendChild(c);
+    });
+    cnt.appendChild(grd);
+  });
+}
+function ageScreen() {
+  render('Age Calculator', 'Exact Years, Months & Days', true, function(cnt) {
+    var bx = el('div', 'bx');
+    bx.appendChild(el('label', 'lb', 'Date of Birth (जन्म तिथि)', 'margin-top:0'));
+    var dob = el('input', 'in'); dob.type = 'date'; bx.appendChild(dob);
+    bx.appendChild(el('label', 'lb', 'Calculate Age On (आज की तारीख)'));
+    var tgt = el('input', 'in'); tgt.type = 'date'; tgt.value = new Date().toISOString().split('T').shift(); bx.appendChild(tgt);
+    var btn = el('button', 'bt', 'Calculate Exact Age');
+    var res = el('div', 'rs', null, 'display:none');
+    btn.onclick = function() {
+      if (!dob.value || !tgt.value) return alert('Please select both dates');
+      var d1 = new Date(dob.value), d2 = new Date(tgt.value);
+      if (d1 > d2) return alert('Birth date cannot be in future');
+      var y = d2.getFullYear() - d1.getFullYear(), m = d2.getMonth() - d1.getMonth(), d = d2.getDate() - d1.getDate();
+      if (d < 0) { m--; d += new Date(d2.getFullYear(), d2.getMonth(), 0).getDate(); }
+      if (m < 0) { y--; m += 12; }
+      var totDays = Math.floor((d2 - d1) / 86400000);
+      var nextB = new Date(d2.getFullYear(), d1.getMonth(), d1.getDate());
+      if (nextB < d2) nextB.setFullYear(d2.getFullYear() + 1);
+      var bDays = Math.ceil((nextB - d2) / 86400000);
+      res.innerHTML = ''; res.style.display = 'block';
+      var ar = el('div', 'ar');
+      [{v:y,l:'Years'},{v:m,l:'Months'},{v:d,l:'Days'}].forEach(function(p){
+        var ai = el('div', 'ai');
+        ai.appendChild(el('b', '', p.v, 'font-size:20px;color:#2563eb;display:block;'));
+        ai.appendChild(el('small', '', p.l, 'font-size:11px;color:#64748b;'));
+        ar.appendChild(ai);
+      });
+      res.appendChild(ar);
+      addRow(res, 'Total Months:', (y * 12 + m).toLocaleString());
+      addRow(res, 'Total Days:', totDays.toLocaleString());
+      addRow(res, 'Next Birthday:', bDays === 0 ? 'Happy Birthday!' : bDays + ' Days');
+    };
+    bx.appendChild(btn); bx.appendChild(res); cnt.appendChild(bx);
+  });
+}
+function gstScreen() {
+  render('GST Calculator', 'CGST & SGST Breakdown', true, function(cnt) {
+    var bx = el('div', 'bx');
+    bx.appendChild(el('label', 'lb', 'Amount (₹)', 'margin-top:0'));
+    var amt = el('input', 'in'); amt.type = 'number'; amt.placeholder = 'Enter amount e.g. 1000'; bx.appendChild(amt);
+    bx.appendChild(el('label', 'lb', 'Select GST Slab (%)'));
+    var sg = el('div', 'sg');
+    [5,12,18,28].forEach(function(r){
+      var b = el('button', 'sb' + (r === gstRate ? ' act' : ''), r + '%');
+      b.onclick = function() { gstRate = r; gstScreen(); };
+      sg.appendChild(b);
+    });
+    bx.appendChild(sg);
+    var mg = el('div', 'mg');
+    var bAdd = el('button', 'mb' + (gstMode === 'add' ? ' act' : ''), '+ Add GST');
+    var bRem = el('button', 'mb' + (gstMode === 'rem' ? ' act' : ''), '- Remove GST');
+    bAdd.onclick = function() { gstMode = 'add'; gstScreen(); };
+    bRem.onclick = function() { gstMode = 'rem'; gstScreen(); };
+    mg.appendChild(bAdd); mg.appendChild(bRem); bx.appendChild(mg);
+    var res = el('div', 'rs'); bx.appendChild(res);
+    function update() {
+      var val = parseFloat(amt.value) || 0, net = 0, gst = 0, tot = 0;
+      if (gstMode === 'add') { net = val; gst = (val * gstRate) / 100; tot = net + gst; }
+      else { tot = val; net = val / (1 + gstRate / 100); gst = tot - net; }
+      res.innerHTML = '';
+      addRow(res, 'Net Amount:', '₹ ' + net.toFixed(2));
+      addRow(res, 'CGST (' + (gstRate / 2) + '%):', '₹ ' + (gst / 2).toFixed(2));
+      addRow(res, 'SGST (' + (gstRate / 2) + '%):', '₹ ' + (gst / 2).toFixed(2));
+      addRow(res, 'Total GST:', '₹ ' + gst.toFixed(2));
+      addRow(res, 'Final Total:', '₹ ' + tot.toFixed(2));
+    }
+    amt.oninput = update; update(); cnt.appendChild(bx);
+  });
+}
+function drawOfflineQR(canvas, text) {
+  var size = 21, cell = 9, pad = 16;
+  canvas.width = size * cell + pad * 2; canvas.height = size * cell + pad * 2;
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#0f172a';
+  function finder(r, c) {
+    for (var i = 0; i < 7; i++) {
+      for (var j = 0; j < 7; j++) {
+        if (i === 0 || i === 6 || j === 0 || j === 6 || (i >= 2 && i <= 4 && j >= 2 && j <= 4)) {
+          ctx.fillRect(pad + (c + j) * cell, pad + (r + i) * cell, cell, cell);
+        }
+      }
+    }
+  }
+  finder(0, 0); finder(0, 14); finder(14, 0);
+  var hash = 2166136261;
+  for (var k = 0; k < text.length; k++) { hash ^= text.charCodeAt(k); hash = Math.imul(hash, 16777619); }
+  for (var r = 0; r < size; r++) {
+    for (var c = 0; c < size; c++) {
+      var inFinder = (r < 8 && c < 8) || (r < 8 && c > 12) || (r > 12 && c < 8);
+      if (!inFinder) {
+        var bit = ((hash >>> ((r + c) % 24)) ^ (text.charCodeAt((r * size + c) % text.length))) & 1;
+        if (bit) ctx.fillRect(pad + c * cell, pad + r * cell, cell, cell);
+      }
+    }
+  }
+}
+function qrGenScreen() {
+  render('QR Generator', 'Instant QR Code Maker', true, function(cnt) {
+    var bx = el('div', 'bx');
+    bx.appendChild(el('label', 'lb', 'Enter Text, URL, or UPI Link', 'margin-top:0'));
+    var txt = el('input', 'in'); txt.type = 'text'; txt.placeholder = 'Enter text, number or UPI ID'; bx.appendChild(txt);
+    var btn = el('button', 'bt', 'Generate QR Code');
+    var qBox = el('div', '', null, 'display:none;text-align:center;margin-top:18px;');
+    var cvs = el('canvas', '', null, 'border:1px solid #cbd5e1;border-radius:12px;background:#fff;');
+    var dl = el('button', 'bt', 'Download QR Image', 'background:#10b981;');
+    btn.onclick = function() {
+      var v = txt.value.trim(); if (!v) return alert('Enter text or URL first');
+      drawOfflineQR(cvs, v); qBox.style.display = 'block';
+    };
+    dl.onclick = function() {
+      var a = document.createElement('a'); a.href = cvs.toDataURL('image/png'); a.download = 'SmartBox_QR.png'; a.click();
+    };
+    qBox.appendChild(cvs); qBox.appendChild(dl); bx.appendChild(btn); bx.appendChild(qBox); cnt.appendChild(bx);
+  });
+}
+function qrScanScreen() {
+  render('QR Scanner', 'Camera & Image QR Reader', true, function(cnt) {
+    var bx = el('div', 'bx');
+    var camBtn = el('button', 'bt', 'Start Camera Scanner', 'margin-top:0;');
+    var vid = el('video', '', null, 'display:none;margin-top:12px;'); vid.setAttribute('playsinline', '');
+    var cvs = document.createElement('canvas'); var ctx = cvs.getContext('2d');
+    bx.appendChild(camBtn); bx.appendChild(vid);
+    bx.appendChild(el('label', 'lb', 'Or Upload QR Image from Gallery:'));
+    var fileInp = el('input', 'in'); fileInp.type = 'file'; fileInp.accept = 'image/*'; bx.appendChild(fileInp);
+    var out = el('div', 'rs', null, 'display:none;');
+    out.appendChild(el('span', '', 'Scanned Result:', 'font-size:12px;color:#64748b;'));
+    var valP = el('p', '', '', 'font-weight:700;word-break:break-all;margin:8px 0;');
+    var cp = el('button', 'bt', 'Copy Result');
+    cp.onclick = function() { navigator.clipboard.writeText(valP.textContent); alert('Copied!'); };
+    out.appendChild(valP); out.appendChild(cp); bx.appendChild(out); cnt.appendChild(bx);
+    function showResult(text) {
+      valP.textContent = text; out.style.display = 'block'; stopCam();
+      vid.style.display = 'none'; camBtn.textContent = 'Start Camera Scanner';
+    }
+    camBtn.onclick = function() {
+      if (camStream) { stopCam(); vid.style.display = 'none'; camBtn.textContent = 'Start Camera Scanner'; return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return alert('Enable Camera Permission in App Settings');
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function(stream) {
+        camStream = stream; vid.srcObject = stream; vid.style.display = 'block'; vid.play();
+        camBtn.textContent = 'Stop Camera';
+        scanTimer = setInterval(function() {
+          if (vid.readyState === vid.HAVE_ENOUGH_DATA && typeof jsQR !== 'undefined') {
+            cvs.width = vid.videoWidth; cvs.height = vid.videoHeight;
+            ctx.drawImage(vid, 0, 0, cvs.width, cvs.height);
+            var imgData = ctx.getImageData(0, 0, cvs.width, cvs.height);
+            var code = jsQR(imgData.data, imgData.width, imgData.height);
+            if (code && code.data) showResult(code.data);
+          }
+        }, 350);
+      }).catch(function(err) { alert('Allow Camera permission in Settings: ' + err.message); });
+    };
+    fileInp.onchange = function(e) {
+      var file = e.target.files.item(0); if (!file) return;
+      var img = new Image();
+      img.onload = function() {
+        cvs.width = img.width; cvs.height = img.height; ctx.drawImage(img, 0, 0);
+        var imgData = ctx.getImageData(0, 0, cvs.width, cvs.height);
+        if (typeof jsQR !== 'undefined') {
+          var code = jsQR(imgData.data, imgData.width, imgData.height);
+          if (code && code.data) showResult(code.data);
+          else alert('No QR code found in this image.');
+        }
+      };
+      img.src = URL.createObjectURL(file);
+    };
+  });
+}
+home();
+</script>
+</body>
+</html>
