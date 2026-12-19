@@ -1,0 +1,19 @@
+{
+  "name": "SmartBox Daily Tools",
+  "short_name": "SmartBox",
+  "description": "All-in-one daily utility tools, calculators, and QR scanner.",
+  "start_url": "/smartbox-tools/",
+  "scope": "/smartbox-tools/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
